@@ -20,14 +20,17 @@ Lightweight Windows system tray utility for bidirectional conversion between Uni
 - Ctrl+Shift+; chosen for hotkey (Ctrl+Shift+T conflicts with browser new tab)
 - keyboard library requires admin privileges on Windows for global hotkey registration
 - Hotkey must be registered AFTER Qt event loop starts (use QTimer.singleShot delay)
-- **Known issue:** Popup dismiss (Esc/click-outside) is erratic - use hotkey or tray icon to close instead
+
+**Known Issues (v1.0):**
+- **Popup dismiss erratic:** Click-outside and Esc dismiss are inconsistent. Workaround: use hotkey toggle (Ctrl+Shift+;) or tray icon click to close.
+- **Dark theme only:** Light theme not yet implemented (deferred to future release)
 
 ---
 
 ## Current Status
 
-**Phase:** 3 Complete - Global Hotkey Registration
-**Focus:** Ready for Phase 4 - Popup Window Shell
+**Phase:** 4 Complete - Popup Window Shell
+**Focus:** Ready for Phase 5 - Conversion Logic
 **Blocked/Broken:** None
 
 ---
@@ -151,4 +154,4 @@ MIT License - See LICENSE file for details.
 
 ## Author
 
-Mike - January 2025
+The Moving Finger Studios - January 2025

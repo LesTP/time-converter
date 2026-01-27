@@ -260,7 +260,7 @@ This file tracks implementation history, issues encountered, and lessons learned
 - Popup hidden after second hotkey: True (toggle works)
 
 **Issues Encountered:**
-- None
+- Hotkey not working on first press after app startup (see Bug Fix section below)
 
 **Lessons Learned:**
 - Qt signals required for thread-safe GUI updates from keyboard library callback
@@ -268,95 +268,239 @@ This file tracks implementation history, issues encountered, and lessons learned
 
 ---
 
+## Bug Fixes: Hotkey and Dismiss Behavior
+
+### Issue: Hotkey Not Working on First Press
+**Date:** 2026-01-27
+**Reported:** During manual testing after Phase 3
+
+**Symptoms:**
+- Ctrl+Shift+; hotkey would not trigger on first press after app startup
+- Would start working after a few attempts
+- Became reliable after some usage
+
+**Hypotheses Tested:**
+| ID | Hypothesis | Result |
+|----|------------|--------|
+| H5 | keyboard library needs warmup time | Not tested |
+| H6 | Qt event loop not running when hotkey registered | ✅ FIXED |
+| H7 | Thread synchronization issue | Not tested |
+
+**Root Cause:**
+- Hotkey was being registered BEFORE `app.exec()` started the Qt event loop
+- The keyboard library callback uses Qt signals, which require the event loop to process
+
+**Fix Applied:**
+- Moved hotkey registration inside the event loop using `QTimer.singleShot(200, register_hotkey)`
+- The 200ms delay ensures the event loop is fully running before registering
+
+**Code Change (main.py):**
+```python
+# Before: Hotkey registered before app.exec()
+hotkey_manager.register(config.hotkey)
+app.exec()
+
+# After: Delayed registration inside event loop
+QTimer.singleShot(200, register_hotkey)
+app.exec()
+```
+
+**Lessons Learned:**
+- keyboard library hooks work best when Qt event loop is already running
+- QTimer.singleShot() is the standard pattern for deferring work until after event loop starts
+
+---
+
+### Issue: Erratic Popup Dismiss Behavior (Esc / Click Outside)
+**Date:** 2026-01-27
+**Reported:** During manual testing after Phase 3
+**Status:** SHELVED
+
+**Symptoms:**
+- Esc key only works if user first clicks INTO the popup window
+- Clicking outside the popup does not always dismiss it
+- After clicking outside, popup loses ability to be dismissed by Esc
+- Behavior is inconsistent and hard to reproduce
+
+**Hypotheses Tested:**
+| ID | Hypothesis | Result |
+|----|------------|--------|
+| H1 | Window not receiving focus (grabKeyboard) | Tested - broke keyboard input entirely |
+| H2 | Qt.WindowType.Popup for auto-dismiss | Erratic, focus issues with input field |
+| H3 | Qt.WindowType.Dialog + ActivationChange event | Partially works but still erratic |
+| H4 | Timing issue with focus | Not tested |
+
+**Attempted Fixes:**
+1. **grabKeyboard()** - Captured all keyboard input at window level, prevented QLineEdit from receiving keystrokes. Reverted.
+2. **Qt.WindowType.Popup flag** - Auto-dismiss on outside click, but input field wouldn't accept keyboard input until clicked. Reverted.
+3. **Qt.WindowType.Dialog + changeEvent(ActivationChange)** - Better focus handling for input, dismiss on deactivation works sometimes but still erratic.
+
+**Resolution:** SHELVED
+- Documented as known issue in DEVPLAN.md and README.md
+- Reliable workarounds exist: Esc key (when focused), hotkey toggle (Ctrl+Shift+;), and tray icon click
+- Root cause: Frameless dialog windows have inconsistent focus/activation behavior on Windows
+- May require platform-specific investigation or native Windows API in future
+
+**Lessons Learned:**
+- Qt.WindowType.Popup and Qt.WindowType.Dialog have fundamentally different focus behaviors
+- Popup: auto-dismiss but poor keyboard focus to child widgets
+- Dialog: good keyboard focus but no auto-dismiss, requires manual implementation
+- Frameless windows compound these issues
+- When a bug is erratic and workarounds exist, shelving with documentation is acceptable
+
+---
+
+### Issue: UI Visibility (White-on-White)
+**Date:** 2026-01-27
+**Reported:** During manual testing of Phase 4
+
+**Symptoms:**
+- Input field text invisible (white text on white background)
+- Timezone dropdown text invisible
+- Overall UI had poor contrast
+
+**Root Cause:**
+- Default Qt styling inherits system theme colors
+- Frameless window with white background but widgets using system theme (which may be dark)
+
+**Fix Applied:**
+- Implemented dark theme as default
+- Explicit styling for all UI components
+
+**Color Scheme (Dark Theme):**
+| Element | Color |
+|---------|-------|
+| Window background | #2D2D2D |
+| Header background | #1E1E1E |
+| Title text | #FFFFFF |
+| Labels | #AAAAAA |
+| Input background | #3D3D3D |
+| Input text | #FFFFFF |
+| Placeholder text | #888888 |
+| Default values | #666666 (muted) |
+| Converted values | #FFFFFF (bright) |
+| Hover background | #3D3D3D |
+| Borders | #555555 |
+| Accent (focus) | #0078D4 |
+
+**Lessons Learned:**
+- Always set explicit colors for all UI elements in custom-styled windows
+- System theme inheritance can cause visibility issues
+- Dark theme provides better contrast and modern look
+
+---
+
 ## Phase 4: Popup Window Shell
 
 ### Phase 4a: PopupWindow Class
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Create window with basic layout
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Created full PopupWindow class with 3-section layout (header, input, output)
+- [x] Added OutputRow class for clickable output format rows
+- [x] Implemented hover effect on output rows (#F0F0F0)
+- [x] Connected click-to-copy signal for output rows
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Window size: 500x400
+- All sections render correctly
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- QFrame with custom styling works well for row-based layouts
+- Signal/slot pattern clean for row click handling
 
 ---
 
 ### Phase 4b: Window Positioning
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Center window on screen
 
 **Changes:**
-- (To be documented during implementation)
+- [x] show_centered() calculates center based on primary screen geometry
+- [x] Uses availableGeometry() to respect taskbar
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Window appears centered on hotkey/tray click
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None (already implemented in earlier phases)
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- QApplication.primaryScreen().availableGeometry() gives usable area
 
 ---
 
 ### Phase 4c: Input Field
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Auto-focused input field
 
 **Changes:**
-- (To be documented during implementation)
+- [x] QLineEdit with placeholder text
+- [x] Auto-focused when popup opens
+- [x] returnPressed signal connected for Enter key
+- [x] textChanged signal connected for live updates
+- [x] Clear button (X) to reset input
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Input field has focus: True
+- Placeholder text displays correctly
+- Clear button clears and refocuses
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- selectAll() after setFocus() provides good UX for paste-and-replace
 
 ---
 
 ### Phase 4d: Timezone Selector
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Dropdown with timezone options
 
 **Changes:**
-- (To be documented during implementation)
+- [x] QComboBox with 5 timezone options (UTC, Pacific, Eastern, Mountain, Central)
+- [x] Loads saved timezone from config on startup
+- [x] Saves selection to config when changed
+- [x] Positioned in header section
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Timezone options: ['UTC', 'Pacific', 'Eastern', 'Mountain', 'Central']
+- Current selection persists
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- QComboBox.currentTextChanged is cleaner than currentIndexChanged for string values
 
 ---
 
 ### Phase 4e: Output Area
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Placeholder output display
 
 **Changes:**
-- (To be documented during implementation)
+- [x] 7 output rows: ISO 8601, SQL friendly, Human readable, With timezone, Full, Seconds, Milliseconds
+- [x] Each row has label (fixed width) and value (monospace font)
+- [x] Placeholder values display in grey (#999999)
+- [x] Click on row copies value to clipboard
+- [x] Hover effect on rows
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Number of output rows: 7
+- ISO 8601 placeholder: 2025-01-26T14:22:12-08:00
+- All rows clickable
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- Consolas font provides good monospace display for timestamps
 
 ---
 

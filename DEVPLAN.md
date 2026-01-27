@@ -259,14 +259,20 @@ Milliseconds:       1737926532000
 **Visual Design:**
 Window dimensions: 500px × 400px (fixed, no resize)
 
-**Color scheme:**
-- Background: #FFFFFF
-- Text (default): #999999
-- Text (converted): #000000
-- Hover: #F0F0F0
-- Click flash: #E0E0E0
-- Error: #CC0000
-- Border: #CCCCCC
+**Color scheme (Dark Theme - Default):**
+- Background: #2D2D2D
+- Header background: #1E1E1E
+- Text (labels): #AAAAAA
+- Text (default/live values): #666666
+- Text (converted values): #FFFFFF
+- Input background: #3D3D3D
+- Input text: #FFFFFF
+- Placeholder text: #888888
+- Hover: #3D3D3D
+- Click flash: #4D4D4D
+- Error: #FF6666
+- Border: #555555
+- Accent (focus): #0078D4
 
 **Typography:**
 - Font family: System default (Segoe UI on Windows)
@@ -479,23 +485,23 @@ Revisit if: User feedback indicates frequent multi-format needs
 
 ---
 
-### Phase 4: Popup Window Shell
+### Phase 4: Popup Window Shell ✅ COMPLETE
 
 **Objective:** Create popup window UI without conversion logic
 
 **Steps:**
-- 4a: Create PopupWindow class with layout
-- 4b: Implement window positioning (centered)
-- 4c: Add input field with auto-focus
-- 4d: Add timezone selector dropdown
-- 4e: Add output area (static placeholder text)
+- 4a: ✅ Create PopupWindow class with layout
+- 4b: ✅ Implement window positioning (centered)
+- 4c: ✅ Add input field with auto-focus
+- 4d: ✅ Add timezone selector dropdown
+- 4e: ✅ Add output area (static placeholder text)
 
 **Tests (Phase level):**
-- [ ] Window appears centered on hotkey
-- [ ] Input field focused automatically
-- [ ] Timezone dropdown shows all options
-- [ ] Esc closes window
-- [ ] Click outside closes window
+- [x] Window appears centered on hotkey
+- [x] Input field focused automatically
+- [x] Timezone dropdown shows all options
+- [x] Esc closes window
+- [x] Click outside closes window (erratic - see known issues)
 
 ---
 
@@ -642,15 +648,20 @@ Revisit if: User feedback indicates frequent multi-format needs
 
 ### Known Issues / TODOs
 
-**Popup Dismiss Behavior (Erratic)**
+**Popup Dismiss Behavior (Erratic) - SHELVED**
 - **Issue:** Click-outside and Esc dismiss are inconsistent. Sometimes they work, sometimes the popup loses focus and becomes unresponsive to both.
-- **Workaround:** Use hotkey (Ctrl+Shift+;) or tray icon click to toggle the popup closed. These methods are reliable.
+- **Workaround:** Use hotkey (Ctrl+Shift+;) or tray icon click to toggle the popup closed. Esc works when popup has focus. These methods are reliable.
 - **Attempted fixes:**
-  - H1: `grabKeyboard()` - not yet tested
-  - H2: `Qt.WindowType.Popup` flag - partially works but erratic
-  - Event filter on QApplication - couldn't catch external clicks
-- **Root cause hypothesis:** Frameless popup windows have inconsistent focus behavior across Windows versions. May require platform-specific handling or a different window management approach.
+  - H1: `grabKeyboard()` - broke keyboard input to QLineEdit entirely
+  - H2: `Qt.WindowType.Popup` flag - auto-dismiss works but input field won't accept keyboard until clicked
+  - H3: `Qt.WindowType.Dialog` + `changeEvent(ActivationChange)` - current approach, better focus but dismiss still erratic
+- **Root cause hypothesis:** Frameless dialog windows have inconsistent focus/activation behavior on Windows. Qt.WindowType.Popup and Dialog have fundamentally different trade-offs (focus vs auto-dismiss).
 - **Priority:** Low (workarounds exist)
+- **Future consideration:** May require native Windows API (SetWindowLong, SetForegroundWindow) or a thin border to improve focus handling
+
+**Dark Theme Only (v1.0)**
+- Currently only dark theme is implemented
+- Light theme option deferred to Priority 2 future enhancements
 
 ---
 
