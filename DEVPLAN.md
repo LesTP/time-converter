@@ -550,23 +550,23 @@ Revisit if: User feedback indicates frequent multi-format needs
 
 ---
 
-### Phase 7: Click-to-Copy and Auto-Close
+### Phase 7: Click-to-Copy and Auto-Close ✅ COMPLETE
 
 **Objective:** Implement final UX polish
 
 **Steps:**
-- 7a: Implement click-to-copy for output rows
-- 7b: Add hover effect on output rows
-- 7c: Add click flash animation
-- 7d: Implement auto-close after copy (500ms delay)
-- 7e: Add clear button to input field
+- 7a: ✅ Implement click-to-copy for output rows (already done - signal emits on click)
+- 7b: ✅ Add hover effect on output rows (already done - enterEvent/leaveEvent)
+- 7c: ✅ Add click flash animation (200ms lighter background)
+- 7d: ✅ Implement auto-close after copy (500ms delay)
+- 7e: ✅ Add clear button to input field (already done)
 
 **Tests (Phase level):**
-- [ ] Click output row copies value only (not label)
-- [ ] Hover changes background color
-- [ ] Click shows brief flash animation
-- [ ] Window closes 500ms after copy
-- [ ] Clear button empties input and returns to live state
+- [x] Click output row copies value only (not label)
+- [x] Hover changes background color
+- [x] Click shows brief flash animation
+- [x] Window closes 500ms after copy
+- [x] Clear button empties input and returns to live state
 
 ---
 

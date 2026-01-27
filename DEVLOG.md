@@ -688,93 +688,50 @@ app.exec()
 
 ## Phase 7: Click-to-Copy and Auto-Close
 
-### Phase 7a: Click-to-Copy
-**Date:** [Not started]
-**Objective:** Click output row copies value to clipboard
+### Phase 7 Summary
+**Date:** 2026-01-27
+**Objective:** Implement final UX polish for output row interactions
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Click-to-copy already implemented (clicked signal emits value)
+- [x] Hover effect already implemented (enterEvent/leaveEvent with #3D3D3D background)
+- [x] Added click flash animation (200ms lighter #4D4D4D background)
+- [x] Added auto-close after copy (500ms delay via QTimer.singleShot)
+- [x] Clear button already implemented
+
+**Implementation Details:**
+
+**Flash Animation (OutputRow._flash_animation):**
+```python
+def _flash_animation(self):
+    self.setStyleSheet("background-color: #4D4D4D;")
+    QTimer.singleShot(200, lambda: self.setStyleSheet("background-color: #3D3D3D;"))
+```
+
+**Auto-Close (PopupWindow._on_output_clicked):**
+```python
+def _on_output_clicked(self, value: str):
+    clipboard = QApplication.clipboard()
+    clipboard.setText(value)
+    QTimer.singleShot(500, self.hide)
+```
 
 **Tests Passed:**
-- (To be documented during implementation)
+- ✓ Click output row copies value only (not label)
+- ✓ Hover changes background to #3D3D3D
+- ✓ Click shows brief flash (#4D4D4D for 200ms)
+- ✓ Window closes 500ms after copy
+- ✓ Clear button empties input and returns to live state
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- QTimer.singleShot with lambda provides clean delayed callbacks
+- Flash animation timing (200ms) is subtle but noticeable
+- Auto-close delay (500ms) allows user to see the feedback
 
 ---
-
-### Phase 7b: Hover Effect
-**Date:** [Not started]
-**Objective:** Background color change on hover
-
-**Changes:**
-- (To be documented during implementation)
-
-**Tests Passed:**
-- (To be documented during implementation)
-
-**Issues Encountered:**
-- (To be documented during implementation)
-
-**Lessons Learned:**
-- (To be documented during implementation)
-
----
-
-### Phase 7c: Click Flash Animation
-**Date:** [Not started]
-**Objective:** Brief visual feedback on click
-
-**Changes:**
-- (To be documented during implementation)
-
-**Tests Passed:**
-- (To be documented during implementation)
-
-**Issues Encountered:**
-- (To be documented during implementation)
-
-**Lessons Learned:**
-- (To be documented during implementation)
-
----
-
-### Phase 7d: Auto-Close After Copy
-**Date:** [Not started]
-**Objective:** Window closes 500ms after copy
-
-**Changes:**
-- (To be documented during implementation)
-
-**Tests Passed:**
-- (To be documented during implementation)
-
-**Issues Encountered:**
-- (To be documented during implementation)
-
-**Lessons Learned:**
-- (To be documented during implementation)
-
----
-
-### Phase 7e: Clear Button
-**Date:** [Not started]
-**Objective:** Add X button to clear input
-
-**Changes:**
-- (To be documented during implementation)
-
-**Tests Passed:**
-- (To be documented during implementation)
-
-**Issues Encountered:**
-- (To be documented during implementation)
-
-**Lessons Learned:**
-- (To be documented during implementation)
 
 ---
 

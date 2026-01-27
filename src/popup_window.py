@@ -80,10 +80,18 @@ class OutputRow(QFrame):
         super().leaveEvent(event)
 
     def mousePressEvent(self, event):
-        """Handle click - emit signal with value."""
+        """Handle click - emit signal with value and show flash animation."""
         if event.button() == Qt.MouseButton.LeftButton and self._value:
+            self._flash_animation()
             self.clicked.emit(self._value)
         super().mousePressEvent(event)
+
+    def _flash_animation(self):
+        """Show brief flash animation on click (200ms)."""
+        # Flash to lighter color
+        self.setStyleSheet("background-color: #4D4D4D;")
+        # Reset after 200ms
+        QTimer.singleShot(200, lambda: self.setStyleSheet("background-color: #3D3D3D;"))
 
 
 class PopupWindow(QWidget):
@@ -380,10 +388,11 @@ class PopupWindow(QWidget):
         self._input_field.setFocus()
 
     def _on_output_clicked(self, value: str):
-        """Handle click on output row - copy to clipboard."""
+        """Handle click on output row - copy to clipboard and auto-close."""
         clipboard = QApplication.clipboard()
         clipboard.setText(value)
-        # TODO: Add visual feedback and auto-close in Phase 7
+        # Auto-close after 500ms delay for visual feedback
+        QTimer.singleShot(500, self.hide)
 
     def show_centered(self):
         """Show the window centered on screen."""
