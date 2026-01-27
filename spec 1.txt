@@ -1,0 +1,102 @@
+## Unix timestamp converter for SQL work
+
+1. See timestamp / need timestamp
+2. Hotkey (Ctrl+Shift+T)
+3. Paste/type, instant result
+4. Click to copy if needed
+5. Continue working
+
+## Minimal feature set for this use case
+
+**Core functionality:**
+- Input field that accepts both Unix timestamp and human datetime
+- Auto-detects which direction to convert
+- Shows result immediately
+- Click result to copy to clipboard
+- Current Unix timestamp always visible (for "what's now?" queries)
+
+**Nice-to-haves:**
+- Milliseconds toggle (some DBs use milliseconds, others seconds)
+- Multiple common formats for datetime output (ISO 8601, SQL-friendly format)
+- Maybe: quick buttons for "midnight today", "start of week", "30 days ago" - common SQL query boundaries
+
+**Don't need:**
+- Timezone conversion (SQL timestamps are usually UTC or you know the zone)
+- Multiple simultaneous conversions
+- History
+- Complex UI
+
+## Distribution: Windows app stores
+
+**Yes, you can distribute this, with caveats:**
+
+### Microsoft Store (Windows 10/11)
+
+**Pros:**
+- Official distribution channel
+- Automatic updates
+- User trust/discoverability
+- Can be free or paid
+
+**Cons:**
+- Requires Microsoft Developer account ($19 one-time for individual)
+- App must be packaged as MSIX/AppX
+- Certification process (usually quick for simple utilities)
+- Some restrictions on what apps can do (but global hotkeys are fine)
+
+**Packaging requirements:**
+- Must target Windows 10 or later
+- MSIX packaging (not difficult but requires setup)
+- Signing certificate (included with dev account)
+
+### Alternative distribution
+
+**GitHub Releases:**
+- Free
+- Direct .exe download
+- No certification needed
+- Users more comfortable with dev tools trust this
+- Can still get traction via Reddit (r/software, r/productivity)
+
+**Chocolatey (Windows package manager):**
+- Free to submit community packages
+- Easy install for technical users: `choco install unix-time-converter`
+- Good for developer-focused tools
+
+**Your own site/itch.io:**
+- Complete control
+- No certification process
+- Can still charge if you want (unlikely for this, but possible)
+
+## Tech stack recommendation for distribution
+
+**C# + WPF → Microsoft Store:**
+- Native Windows, minimal dependencies
+- MSIX packaging is straightforward
+- Good documentation for Store submission
+- Single .exe deployment also works
+
+**Electron → GitHub Releases:**
+- You know the stack
+- Cross-platform (could do Mac/Linux later)
+- Larger download size (~100MB vs <5MB for C#)
+- Harder to package for Microsoft Store (possible but more friction)
+
+**Python + Qt → Chocolatey + GitHub:**
+- Quick to build
+- PyInstaller creates single .exe
+- Harder to get into Microsoft Store
+- Good for developer-focused distribution
+
+## Recommendation
+
+**Build it as:**
+- Simple tray app with hotkey
+- Unix ↔ datetime conversion only
+- Click to copy results
+- Current timestamp always visible
+
+**Distribute via:**
+1. GitHub Releases (primary - your audience is developers)
+2. Chocolatey package (easy addition)
+3. Microsoft Store (if you want the experience of publishing there)
