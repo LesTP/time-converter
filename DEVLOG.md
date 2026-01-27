@@ -507,92 +507,157 @@ app.exec()
 ## Phase 5: Conversion Logic
 
 ### Phase 5a: Input Type Detection
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Detect Unix vs Human datetime input
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Implemented `detect_input_type()` method in Converter class
+- [x] Detects Unix seconds (10 digits), milliseconds (13+ digits), float timestamps
+- [x] Parses ISO 8601 (with/without timezone), SQL format, date-only
+- [x] Added `MILLISECONDS_THRESHOLD` constant for clarity
+- [x] Returns tuple of (type, parsed_datetime, unix_timestamp)
 
 **Tests Passed:**
-- (To be documented during implementation)
+- ✓ Unix seconds detected correctly (1737926532)
+- ✓ Unix milliseconds detected correctly (1737926532000)
+- ✓ Float timestamps converted to milliseconds
+- ✓ ISO 8601 formats parsed (with Z, with offset, without timezone)
+- ✓ SQL format parsed (2025-01-26 14:22:12)
+- ✓ Date-only parsed with midnight assumption
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- RE2-style regex patterns work well for datetime parsing
+- Named constants improve code readability
 
 ---
 
 ### Phase 5b: Unix to Human Conversion
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Convert Unix timestamps to all human formats
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Implemented `_unix_to_datetime()` for timestamp to datetime conversion
+- [x] Implemented `_format_datetime()` for all 5 output formats
+- [x] Added DST-aware timezone abbreviations (PST/PDT, EST/EDT, etc.)
+- [x] Custom 12-hour clock formatting with AM/PM
 
 **Tests Passed:**
-- (To be documented during implementation)
+- ✓ ISO 8601 format with UTC offset (2025-01-26T13:22:12-08:00)
+- ✓ SQL friendly format (2025-01-26 13:22:12)
+- ✓ Human readable format (Jan 26, 2025 1:22 PM)
+- ✓ With timezone format (Jan 26, 2025 1:22:12 PM PST)
+- ✓ Full format (Sunday, January 26, 2025 at 1:22:12 PM PST)
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- pytz handles DST transitions automatically
+- Custom formatting gives more control than strftime for complex formats
 
 ---
 
 ### Phase 5c: Human to Unix Conversion
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Parse human dates and convert to Unix
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Implemented `_datetime_to_unix()` for datetime to timestamp conversion
+- [x] Implemented `_parse_datetime()` with regex patterns for multiple formats
+- [x] Timezone-aware parsing respects input timezone if provided
+- [x] Falls back to selected timezone if no timezone in input
 
 **Tests Passed:**
-- (To be documented during implementation)
+- ✓ ISO 8601 → Unix seconds and milliseconds
+- ✓ SQL format → Unix
+- ✓ Date only → Unix (midnight in selected timezone)
+- ✓ Timezone offset preserved when parsing ISO 8601 with offset
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- pytz.localize() is preferred over replace(tzinfo=) for naive datetimes
+- datetime.timezone (stdlib) works for fixed offsets from parsed input
 
 ---
 
 ### Phase 5d: Timezone Application
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Apply selected timezone to conversions
 
 **Changes:**
-- (To be documented during implementation)
+- [x] `set_timezone()` method updates converter timezone
+- [x] `_get_tz_abbrev()` returns correct DST-aware abbreviation
+- [x] All output formats respect selected timezone
+- [x] Timezone selector in UI triggers re-conversion
 
 **Tests Passed:**
-- (To be documented during implementation)
+- ✓ UTC conversions correct
+- ✓ Pacific timezone shows PST/PDT appropriately
+- ✓ Changing timezone updates all output values
+- ✓ DST abbreviations display correctly
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- Storing both timezone name and pytz object simplifies lookups
 
 ---
 
 ### Phase 5e: Edge Case Handling
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Handle invalid input, out of range timestamps
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Timestamp range validation (1970-2100)
+- [x] Invalid input detection with helpful error message
+- [x] Error display in UI with red text styling
+- [x] Added `set_error_style()` method to OutputRow class
 
 **Tests Passed:**
-- (To be documented during implementation)
+- ✓ Invalid input shows: "Could not parse input..."
+- ✓ Out of range (>2100) shows: "Timestamp out of supported range..."
+- ✓ Negative timestamps rejected (pre-1970)
+- ✓ Error displayed in red (#FF6666)
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- Encapsulating error styling in a method improves maintainability
+
+---
+
+### Phase 5 UI Integration
+**Date:** 2026-01-27
+**Objective:** Connect conversion logic to PopupWindow
+
+**Changes:**
+- [x] Created Converter instance in PopupWindow.__init__
+- [x] Implemented live current time display with QTimer (1 second interval)
+- [x] Live mode shows grey/muted values, converted mode shows bright white
+- [x] `_perform_conversion()` handles all conversion and display logic
+- [x] Timer starts on show, stops on hide for efficiency
+- [x] Clear button returns to live mode
+
+**Tests Passed:**
+- ✓ Live time updates every second when popup visible
+- ✓ Typing input switches to conversion mode
+- ✓ Clearing input returns to live mode
+- ✓ Timezone change updates display immediately
+- ✓ All 7 output rows populated correctly
+
+**Issues Encountered:**
+- None
+
+**Lessons Learned:**
+- QTimer.stop() in hideEvent prevents unnecessary background processing
+- State management (is_live_mode) keeps UI behavior predictable
 
 ---
 

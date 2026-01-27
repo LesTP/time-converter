@@ -8,10 +8,11 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QApplication,
     QLineEdit, QComboBox, QFrame, QPushButton
 )
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QTimer, QEvent
 from PySide6.QtGui import QFont
 
 from config import get_config
+from converter import Converter
 
 
 class OutputRow(QFrame):
@@ -60,6 +61,10 @@ class OutputRow(QFrame):
         color = "#666666" if is_default else "#FFFFFF"
         self._value_label.setStyleSheet(f"color: {color}; font-size: 11pt;")
 
+    def set_error_style(self):
+        """Apply error styling (red text) to the value label."""
+        self._value_label.setStyleSheet("color: #FF6666; font-size: 11pt;")
+
     def get_value(self) -> str:
         """Get the current value."""
         return self._value
@@ -99,8 +104,12 @@ class PopupWindow(QWidget):
         super().__init__(parent)
         self._config = get_config()
         self._output_rows = {}
+        self._converter = Converter(timezone=self._config.timezone)
+        self._live_timer = None  # Timer for live current time updates
+        self._is_live_mode = True  # True when showing live current time
         self._setup_window()
         self._setup_ui()
+        self._setup_live_timer()
 
     def _setup_window(self):
         """Configure window properties."""
@@ -270,46 +279,104 @@ class PopupWindow(QWidget):
             layout.addWidget(row)
 
         # Set placeholder values
-        self._show_placeholder_values()
+        self._show_live_time()
 
         return output_section
 
-    def _show_placeholder_values(self):
-        """Show placeholder values in output rows."""
-        placeholders = {
-            "iso_8601": "2025-01-26T14:22:12-08:00",
-            "sql_friendly": "2025-01-26 14:22:12",
-            "human_readable": "Jan 26, 2025 2:22 PM",
-            "with_timezone": "Jan 26, 2025 2:22:12 PM PST",
-            "full_format": "Sunday, January 26, 2025 at 2:22:12 PM PST",
-            "unix_seconds": "1737926532",
-            "unix_milliseconds": "1737926532000",
-        }
+    def _setup_live_timer(self):
+        """Set up timer for live current time updates."""
+        self._live_timer = QTimer(self)
+        self._live_timer.timeout.connect(self._on_live_timer)
+        self._live_timer.setInterval(1000)  # Update every second
 
-        for key, value in placeholders.items():
-            if key in self._output_rows:
-                self._output_rows[key].set_value(value, is_default=True)
+    def _on_live_timer(self):
+        """Update live current time display."""
+        if self._is_live_mode and self.isVisible():
+            self._show_live_time()
+
+    def _show_live_time(self):
+        """Show current time in all output rows (grey/muted)."""
+        result = self._converter.get_current_time_formats()
+        if result.success:
+            self._output_rows["iso_8601"].set_value(result.iso_8601, is_default=True)
+            self._output_rows["sql_friendly"].set_value(result.sql_friendly, is_default=True)
+            self._output_rows["human_readable"].set_value(result.human_readable, is_default=True)
+            self._output_rows["with_timezone"].set_value(result.with_timezone, is_default=True)
+            self._output_rows["full_format"].set_value(result.full_format, is_default=True)
+            self._output_rows["unix_seconds"].set_value(str(result.unix_seconds), is_default=True)
+            self._output_rows["unix_milliseconds"].set_value(str(result.unix_milliseconds), is_default=True)
+
+    def _show_placeholder_values(self):
+        """Show placeholder values in output rows (legacy, replaced by _show_live_time)."""
+        self._show_live_time()
 
     def _on_timezone_changed(self, timezone: str):
         """Handle timezone selection change."""
         self._config.timezone = timezone
         self._config.save()
-        # TODO: Update displayed values in Phase 5/6
+        self._converter.set_timezone(timezone)
+        # Refresh current display
+        if self._is_live_mode:
+            self._show_live_time()
+        else:
+            # Re-convert with new timezone
+            self._perform_conversion()
 
     def _on_input_submitted(self):
         """Handle Enter key press in input field."""
-        # TODO: Perform conversion in Phase 5/6
-        pass
+        self._perform_conversion()
 
     def _on_input_changed(self, text: str):
         """Handle input text changes."""
-        # TODO: Update output display in Phase 5/6
-        pass
+        if not text.strip():
+            # Empty input - switch to live mode
+            self._is_live_mode = True
+            self._live_timer.start()
+            self._show_live_time()
+        else:
+            # Has input - stop live updates, perform conversion
+            self._is_live_mode = False
+            self._live_timer.stop()
+            self._perform_conversion()
+
+    def _perform_conversion(self):
+        """Perform conversion and update output display."""
+        input_text = self._input_field.text().strip()
+        if not input_text:
+            self._show_live_time()
+            return
+
+        result = self._converter.convert(input_text)
+
+        if result.success:
+            # Show converted values in bright color (is_default=False)
+            if result.iso_8601:
+                self._output_rows["iso_8601"].set_value(result.iso_8601, is_default=False)
+            if result.sql_friendly:
+                self._output_rows["sql_friendly"].set_value(result.sql_friendly, is_default=False)
+            if result.human_readable:
+                self._output_rows["human_readable"].set_value(result.human_readable, is_default=False)
+            if result.with_timezone:
+                self._output_rows["with_timezone"].set_value(result.with_timezone, is_default=False)
+            if result.full_format:
+                self._output_rows["full_format"].set_value(result.full_format, is_default=False)
+            if result.unix_seconds is not None:
+                self._output_rows["unix_seconds"].set_value(str(result.unix_seconds), is_default=False)
+            if result.unix_milliseconds is not None:
+                self._output_rows["unix_milliseconds"].set_value(str(result.unix_milliseconds), is_default=False)
+        else:
+            # Show error - display error message in first row, clear others
+            self._output_rows["iso_8601"].set_value(result.error_message or "Error", is_default=False)
+            self._output_rows["iso_8601"].set_error_style()
+            for key in ["sql_friendly", "human_readable", "with_timezone", "full_format", "unix_seconds", "unix_milliseconds"]:
+                self._output_rows[key].set_value("", is_default=True)
 
     def _on_clear(self):
-        """Clear the input field."""
+        """Clear the input field and return to live mode."""
         self._input_field.clear()
-        self._show_placeholder_values()
+        self._is_live_mode = True
+        self._live_timer.start()
+        self._show_live_time()
         self._input_field.setFocus()
 
     def _on_output_clicked(self, value: str):
@@ -326,6 +393,12 @@ class PopupWindow(QWidget):
             x = (screen_geometry.width() - self.width()) // 2
             y = (screen_geometry.height() - self.height()) // 2
             self.move(screen_geometry.x() + x, screen_geometry.y() + y)
+
+        # Start live timer if in live mode
+        if self._is_live_mode:
+            self._show_live_time()
+            self._live_timer.start()
+
         self.show()
         self.raise_()
         self.activateWindow()
@@ -333,6 +406,11 @@ class PopupWindow(QWidget):
         # Focus the input field for immediate typing
         self._input_field.setFocus()
         self._input_field.selectAll()
+
+    def hideEvent(self, event):
+        """Handle hide event - stop live timer."""
+        self._live_timer.stop()
+        super().hideEvent(event)
 
     def keyPressEvent(self, event):
         """Handle key press events."""
@@ -343,7 +421,6 @@ class PopupWindow(QWidget):
 
     def changeEvent(self, event):
         """Handle window state changes - dismiss on deactivation."""
-        from PySide6.QtCore import QEvent
         if event.type() == QEvent.Type.ActivationChange:
             if not self.isActiveWindow():
                 self.hide()

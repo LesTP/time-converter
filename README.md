@@ -29,8 +29,8 @@ Lightweight Windows system tray utility for bidirectional conversion between Uni
 
 ## Current Status
 
-**Phase:** 4 Complete - Popup Window Shell
-**Focus:** Ready for Phase 5 - Conversion Logic
+**Phase:** 5 Complete - Conversion Logic
+**Focus:** Ready for Phase 6 - Output Display Integration (live current time)
 **Blocked/Broken:** None
 
 ---
