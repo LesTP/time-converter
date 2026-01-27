@@ -27,13 +27,15 @@ class HotkeyManager:
             True if registration succeeded, False otherwise.
         """
         if hotkey:
+            # Normalize: lowercase, remove spaces
             self._hotkey = hotkey.lower().replace(" ", "")
 
         try:
             keyboard.add_hotkey(self._hotkey, self._on_hotkey_pressed)
             self._registered = True
             return True
-        except Exception:
+        except Exception as e:
+            print(f"Hotkey registration error: {e}")
             self._registered = False
             return False
 

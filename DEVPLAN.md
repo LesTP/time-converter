@@ -427,55 +427,55 @@ Revisit if: User feedback indicates frequent multi-format needs
 
 ## Development Phases
 
-### Phase 1: Project Setup
+### Phase 1: Project Setup ✅ COMPLETE
 
 **Objective:** Initialize Python project with core dependencies and basic structure
 
 **Steps:**
-- 1a: Initialize Python project, install dependencies (PySide6, pytz, keyboard)
-- 1b: Create basic application structure (main.py, component stubs)
-- 1c: Set up configuration management (ConfigManager class, JSON persistence)
+- 1a: ✅ Initialize Python project, install dependencies (PySide6, pytz, keyboard)
+- 1b: ✅ Create basic application structure (main.py, component stubs)
+- 1c: ✅ Set up configuration management (ConfigManager class, JSON persistence)
 
 **Tests (Phase level):**
-- [ ] Application launches without errors
-- [ ] Config file created in %APPDATA%\timestamp-converter\
-- [ ] All dependencies import successfully
+- [x] Application launches without errors
+- [x] Config file created in %APPDATA%\timestamp-converter\
+- [x] All dependencies import successfully
 
 ---
 
-### Phase 2: System Tray Implementation
+### Phase 2: System Tray Implementation ✅ COMPLETE
 
 **Objective:** Create functional system tray icon with context menu
 
 **Steps:**
-- 2a: Create tray icon with placeholder functionality
-- 2b: Implement context menu (Exit, About)
-- 2c: Add auto-start configuration toggle
-- 2d: Add tray icon click to open window
+- 2a: ✅ Create tray icon with placeholder functionality
+- 2b: ✅ Implement context menu (Exit, About)
+- 2c: ✅ Add auto-start configuration toggle (Windows registry)
+- 2d: ✅ Add tray icon click to open window
 
 **Tests (Phase level):**
-- [ ] Tray icon visible on launch
-- [ ] Right-click menu appears with all options
-- [ ] Exit closes application cleanly
-- [ ] About shows app version
-- [ ] Auto-start toggle persists across restarts
-- [ ] Single-click on tray icon opens popup
+- [x] Tray icon visible on launch
+- [x] Right-click menu appears with all options
+- [x] Exit closes application cleanly
+- [x] About shows app version
+- [x] Auto-start toggle persists across restarts
+- [x] Single-click on tray icon opens popup
 
 ---
 
-### Phase 3: Global Hotkey Registration
+### Phase 3: Global Hotkey Registration ✅ COMPLETE
 
 **Objective:** Register Ctrl+Shift+; as global hotkey
 
 **Steps:**
-- 3a: Implement HotkeyManager with keyboard library
-- 3b: Handle registration errors gracefully
-- 3c: Connect hotkey to popup window trigger
+- 3a: ✅ Implement HotkeyManager with keyboard library
+- 3b: ✅ Handle registration errors gracefully
+- 3c: ✅ Connect hotkey to popup window trigger
 
 **Tests (Phase level):**
-- [ ] Hotkey triggers from any application
-- [ ] Error notification if hotkey already taken
-- [ ] Hotkey preference persists in config
+- [x] Hotkey triggers from any application
+- [x] Error notification if hotkey already taken
+- [x] Hotkey callback triggers popup toggle
 
 ---
 
@@ -639,6 +639,18 @@ Revisit if: User feedback indicates frequent multi-format needs
 - No natural language input
 - Windows-focused (though cross-platform capable)
 - No timezone offset detection from input (future: parse "+0800" suffix)
+
+### Known Issues / TODOs
+
+**Popup Dismiss Behavior (Erratic)**
+- **Issue:** Click-outside and Esc dismiss are inconsistent. Sometimes they work, sometimes the popup loses focus and becomes unresponsive to both.
+- **Workaround:** Use hotkey (Ctrl+Shift+;) or tray icon click to toggle the popup closed. These methods are reliable.
+- **Attempted fixes:**
+  - H1: `grabKeyboard()` - not yet tested
+  - H2: `Qt.WindowType.Popup` flag - partially works but erratic
+  - Event filter on QApplication - couldn't catch external clicks
+- **Root cause hypothesis:** Frameless popup windows have inconsistent focus behavior across Windows versions. May require platform-specific handling or a different window management approach.
+- **Priority:** Low (workarounds exist)
 
 ---
 

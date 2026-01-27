@@ -4,7 +4,7 @@ Unix Timestamp Converter - Popup Window
 Main conversion window UI that appears on hotkey press or tray icon click.
 """
 
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QApplication
 from PySide6.QtCore import Qt
 
 
@@ -20,12 +20,15 @@ class PopupWindow(QWidget):
         """Configure window properties."""
         self.setWindowTitle("Timestamp Converter")
         self.setFixedSize(500, 400)
+
+        # H2: Use Popup flag - popups auto-dismiss when clicking outside
         self.setWindowFlags(
-            Qt.WindowType.Window |
+            Qt.WindowType.Popup |
             Qt.WindowType.FramelessWindowHint |
             Qt.WindowType.WindowStaysOnTopHint
         )
-        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, False)
+        # Ensure window can receive focus for keyboard events
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
     def _setup_ui(self):
         """Set up the user interface."""
@@ -38,7 +41,6 @@ class PopupWindow(QWidget):
 
     def show_centered(self):
         """Show the window centered on screen."""
-        from PySide6.QtWidgets import QApplication
         screen = QApplication.primaryScreen()
         if screen:
             screen_geometry = screen.availableGeometry()
@@ -46,8 +48,9 @@ class PopupWindow(QWidget):
             y = (screen_geometry.height() - self.height()) // 2
             self.move(screen_geometry.x() + x, screen_geometry.y() + y)
         self.show()
-        self.activateWindow()
         self.raise_()
+        self.activateWindow()
+        self.setFocus()
 
     def keyPressEvent(self, event):
         """Handle key press events."""
@@ -55,15 +58,3 @@ class PopupWindow(QWidget):
             self.hide()
         else:
             super().keyPressEvent(event)
-
-    def focusOutEvent(self, event):
-        """Hide window when it loses focus."""
-        super().focusOutEvent(event)
-        # Delay hiding to allow for click processing
-        from PySide6.QtCore import QTimer
-        QTimer.singleShot(100, self._check_and_hide)
-
-    def _check_and_hide(self):
-        """Hide if window doesn't have focus."""
-        if not self.isActiveWindow():
-            self.hide()

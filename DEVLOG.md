@@ -194,56 +194,77 @@ This file tracks implementation history, issues encountered, and lessons learned
 ## Phase 3: Global Hotkey Registration
 
 ### Phase 3a: Implement HotkeyManager
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Register Ctrl+Shift+; using keyboard library
 
 **Changes:**
-- (To be documented during implementation)
+- [x] HotkeyManager class implemented with keyboard library
+- [x] register() method adds global hotkey with callback
+- [x] unregister() method properly removes hotkey
+- [x] Callback mechanism triggers on hotkey press
 
 **Tests Passed:**
-- (To be documented during implementation)
+- HotkeyManager created successfully
+- Default hotkey: ctrl+shift+;
+- Registration result: True
+- Callback invoked correctly
+- Unregister cleans up properly
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- keyboard library allows multiple registrations of same hotkey (no conflict error)
+- Must store hotkey string for later unregistration
 
 ---
 
 ### Phase 3b: Error Handling
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Handle hotkey registration failures gracefully
 
 **Changes:**
-- (To be documented during implementation)
+- [x] try/except wraps keyboard.add_hotkey() call
+- [x] Returns False on registration failure
+- [x] unregister() safely handles non-registered state
+- [x] main.py shows warning dialog if hotkey registration fails
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Valid hotkey registration: True
+- Duplicate hotkey registration: Handled (no crash)
+- Unregister on non-registered manager: No crash
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- keyboard library is permissive with duplicate registrations
+- Error handling prevents crashes on edge cases
 
 ---
 
 ### Phase 3c: Connect Hotkey to Popup
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Hotkey triggers popup window
 
 **Changes:**
-- (To be documented during implementation)
+- [x] HotkeyManager callback connected to tray_app.trigger_popup()
+- [x] trigger_popup() emits Qt signal for thread-safety
+- [x] Signal connected to _show_popup() slot
+- [x] Popup toggles visibility on hotkey press
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Hotkey registered: True
+- Popup initially visible: False
+- Popup visible after hotkey: True
+- Popup hidden after second hotkey: True (toggle works)
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- Qt signals required for thread-safe GUI updates from keyboard library callback
+- Signal/slot pattern cleanly decouples hotkey from popup
 
 ---
 

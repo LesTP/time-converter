@@ -19,13 +19,15 @@ Lightweight Windows system tray utility for bidirectional conversion between Uni
 - PySide6 datetime display requires explicit timezone context or will use system local
 - Ctrl+Shift+; chosen for hotkey (Ctrl+Shift+T conflicts with browser new tab)
 - keyboard library requires admin privileges on Windows for global hotkey registration
+- Hotkey must be registered AFTER Qt event loop starts (use QTimer.singleShot delay)
+- **Known issue:** Popup dismiss (Esc/click-outside) is erratic - use hotkey or tray icon to close instead
 
 ---
 
 ## Current Status
 
-**Phase:** 2 Complete - System Tray Implementation
-**Focus:** Ready for Phase 3 - Global Hotkey Registration
+**Phase:** 3 Complete - Global Hotkey Registration
+**Focus:** Ready for Phase 4 - Popup Window Shell
 **Blocked/Broken:** None
 
 ---

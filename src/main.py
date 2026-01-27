@@ -6,15 +6,21 @@ Launches the system tray application with global hotkey support.
 
 import sys
 from PySide6.QtWidgets import QApplication
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QTimer
 
 from tray_app import TrayApp
 from hotkey_manager import HotkeyManager
 from config import get_config
 
 
+# Global reference to keep hotkey_manager alive
+_hotkey_manager = None
+
+
 def main():
     """Application entry point."""
+    global _hotkey_manager
+    
     # Create Qt application
     app = QApplication(sys.argv)
 
@@ -32,18 +38,25 @@ def main():
     # Create tray application
     tray_app = TrayApp(app)
 
-    # Set up global hotkey
-    hotkey_manager = HotkeyManager(callback=tray_app.trigger_popup)
-    if not hotkey_manager.register(config.hotkey):
-        # Hotkey registration failed - show notification
-        from PySide6.QtWidgets import QMessageBox
-        QMessageBox.warning(
-            None,
-            "Hotkey Registration Failed",
-            f"Could not register global hotkey ({config.hotkey}).\n\n"
-            "The hotkey may be in use by another application.\n"
-            "You can still use the tray icon to access the converter."
-        )
+    # Create hotkey manager (but don't register yet)
+    _hotkey_manager = HotkeyManager(callback=tray_app.trigger_popup)
+    
+    def register_hotkey():
+        """Register hotkey after event loop has started."""
+        if not _hotkey_manager.register(config.hotkey):
+            # Hotkey registration failed - show notification
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.warning(
+                None,
+                "Hotkey Registration Failed",
+                f"Could not register global hotkey ({config.hotkey}).\n\n"
+                "The hotkey may be in use by another application.\n"
+                "You can still use the tray icon to access the converter."
+            )
+    
+    # H6: Delay hotkey registration until Qt event loop is running
+    # This gives the keyboard library time to initialize properly
+    QTimer.singleShot(200, register_hotkey)
 
     # Save config on first run to create config file
     config.save()
@@ -52,7 +65,7 @@ def main():
     exit_code = app.exec()
 
     # Cleanup
-    hotkey_manager.unregister()
+    _hotkey_manager.unregister()
 
     return exit_code
 

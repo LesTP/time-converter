@@ -137,8 +137,8 @@ class TrayApp(QObject):
             "Unix Timestamp Converter v1.0\n\n"
             "A lightweight utility for converting between\n"
             "Unix timestamps and human-readable formats.\n\n"
-            "Hotkey: Ctrl+Shift+;\n"
-            "Author: Mike"
+            "Hotkey: Ctrl+Shift+;\n\n"
+            "Developed by The Moving Finger Studios"
         )
 
     def _on_exit(self) -> None:
