@@ -34,125 +34,160 @@ This file tracks implementation history, issues encountered, and lessons learned
 ---
 
 ### Phase 1b: Basic Application Structure
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Create skeleton classes for main components
 
 **Changes:**
-- [ ] Created TrayApp class in tray_app.py
-- [ ] Created PopupWindow class in popup_window.py
-- [ ] Created ConfigManager class in config.py
-- [ ] Added placeholder tray icon
-- [ ] main.py creates QApplication and TrayApp instance
+- [x] Created TrayApp class in tray_app.py (system tray management)
+- [x] Created PopupWindow class in popup_window.py (UI shell with placeholder)
+- [x] Created ConfigManager class in config.py (JSON persistence, singleton pattern)
+- [x] Created Converter class in converter.py (conversion logic stub)
+- [x] Created HotkeyManager class in hotkey_manager.py (global hotkey registration)
+- [x] Added placeholder tray icon (programmatically generated clock icon)
+- [x] main.py creates QApplication, TrayApp, and HotkeyManager instances
+- [x] Added __init__.py with package version
 
 **Tests Passed:**
-- [ ] Application launches with tray icon
-- [ ] Tray menu appears with Exit option
-- [ ] Exit actually quits application
-- [ ] Config file created in %APPDATA%\timestamp-converter\
+- ✓ All Python files compile without syntax errors
+- ✓ All modules import successfully together
+- ✓ Application launches with tray icon visible (tray._tray_icon.isVisible() == True)
+- ✓ Application exits cleanly after 1 second timer
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- config.py was not initially saved to disk (recreated successfully)
+- PowerShell command chaining syntax differs from bash (use `;` not `&&`)
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- Must use `app.setQuitOnLastWindowClosed(False)` for tray-only apps
+- QSystemTrayIcon requires parent QObject for proper signal handling
+- Programmatic icon generation with QPainter works for placeholder (16x16 clock)
+- Thread-safe popup triggering requires Qt Signal/Slot (show_popup_signal)
 
 ---
 
 ### Phase 1c: Configuration Management
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Implement persistent settings storage
 
 **Changes:**
-- [ ] ConfigManager loads/saves JSON to %APPDATA%\timestamp-converter\config.json
-- [ ] Added default configuration values
-- [ ] Implemented graceful handling of corrupted config
-- [ ] Added version field to config for future migrations
+- [x] ConfigManager loads/saves JSON to %APPDATA%\timestamp-converter\config.json
+- [x] Added default configuration values (timezone, auto_start, hotkey, window_size)
+- [x] Implemented graceful handling of corrupted config (revert to defaults)
+- [x] Added version field to config for future migrations
+- [x] Singleton pattern via get_config() function
 
 **Tests Passed:**
-- [ ] Config saves correctly on first run
-- [ ] Config loads on subsequent runs
-- [ ] Corrupted JSON reverts to defaults without crash
-- [ ] Missing config file creates new one with defaults
+- ✓ Config saves correctly on first run (creates directory and file)
+- ✓ Config loads on subsequent runs (modified values persist)
+- ✓ Corrupted JSON reverts to defaults without crash
+- ✓ Missing config file creates new one with defaults
+
+**Test Details:**
+- Config location: C:\Users\myeluashvili\AppData\Roaming\timestamp-converter\config.json
+- All 4 configuration tests passed successfully
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- Unicode checkmark character caused terminal encoding error (cosmetic only, tests still passed)
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- Use ASCII characters for terminal output on Windows to avoid encoding issues
+- Path / operator in pathlib works well for cross-platform path construction
+- json.JSONDecodeError properly catches corrupted JSON files
 
 ---
 
 ## Phase 2: System Tray Implementation
 
 ### Phase 2a: Create Tray Icon
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Basic tray icon with Exit functionality
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Tray icon created with programmatic clock icon (16x16)
+- [x] Tooltip set to "Timestamp Converter"
+- [x] Icon visible in system tray immediately on launch
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Tray icon created: True
+- Tray icon visible: True
+- Tooltip displays correctly
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- QPainter with antialiasing creates decent placeholder icons
 
 ---
 
 ### Phase 2b: Implement Context Menu
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Right-click menu with Exit and About
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Context menu with 3 items: Start with Windows, About, Exit
+- [x] Auto-start action is checkable and persists state
+- [x] About dialog shows version, hotkey, and author info
+- [x] Exit properly hides tray icon and quits application
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Menu items: ['Start with Windows', 'About', 'Exit']
+- Auto-start is checkable: True
+- All menu actions connected to handlers
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- QAction.setCheckable(True) enables checkbox-style menu items
 
 ---
 
 ### Phase 2c: Auto-Start Configuration
-**Date:** [Not started]
-**Objective:** Add "Start with Windows" toggle
+**Date:** 2026-01-27
+**Objective:** Add "Start with Windows" toggle with registry support
 
 **Changes:**
-- (To be documented during implementation)
+- [x] Created windows_utils.py with registry management functions
+- [x] set_auto_start() adds/removes from HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+- [x] is_auto_start_enabled() checks current registry state
+- [x] TrayApp._on_auto_start_toggled() now updates registry and config
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Enable auto-start: True (registry entry created)
+- Disable auto-start: True (registry entry removed)
+- is_auto_start_enabled() accurately reflects state
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None (no admin privileges required for HKCU)
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- winreg module provides clean access to Windows registry
+- HKEY_CURRENT_USER does not require admin privileges
+- Quoting executable path handles spaces in paths
 
 ---
 
 ### Phase 2d: Tray Icon Click Handler
-**Date:** [Not started]
+**Date:** 2026-01-27
 **Objective:** Single-click opens popup window
 
 **Changes:**
-- (To be documented during implementation)
+- [x] _on_tray_activated handles QSystemTrayIcon.ActivationReason.Trigger
+- [x] Click toggles popup visibility (show if hidden, hide if visible)
+- [x] Popup centers on screen when shown
 
 **Tests Passed:**
-- (To be documented during implementation)
+- Popup initially visible: False
+- Popup visible after click: True
+- Popup hidden after second click: True (toggle works)
 
 **Issues Encountered:**
-- (To be documented during implementation)
+- None
 
 **Lessons Learned:**
-- (To be documented during implementation)
+- ActivationReason.Trigger = single left click
+- Toggle pattern provides intuitive UX
 
 ---
 

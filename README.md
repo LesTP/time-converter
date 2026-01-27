@@ -24,8 +24,8 @@ Lightweight Windows system tray utility for bidirectional conversion between Uni
 
 ## Current Status
 
-**Phase:** 1a Complete - Project Setup
-**Focus:** Ready for Phase 1b - Basic Application Structure
+**Phase:** 2 Complete - System Tray Implementation
+**Focus:** Ready for Phase 3 - Global Hotkey Registration
 **Blocked/Broken:** None
 
 ---
