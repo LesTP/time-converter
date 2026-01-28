@@ -1,102 +1,114 @@
-## Unix timestamp converter for SQL work
+Comprehensive Code Review
+After thorough analysis, here are my findings:
 
-1. See timestamp / need timestamp
-2. Hotkey (Ctrl+Shift+T)
-3. Paste/type, instant result
-4. Click to copy if needed
-5. Continue working
+🟢 STRENGTHS - What's Working Well
+Clean Architecture - Good separation of concerns across modules
+Singleton Pattern - ConfigManager properly implemented with get_config()
+Thread Safety - Qt Signal/Slot pattern used correctly for hotkey callback
+Error Handling - Try/except blocks around risky operations
+Dark Theme - Consistent styling across all components
+Type Hints - Good use of Optional, Tuple, type annotations
 
-## Minimal feature set for this use case
+🔴 ISSUES TO FIX
+1. Duplicate Conversion on Input Change (Medium)
+File: popup_window.py lines 337-348
 
-**Core functionality:**
-- Input field that accepts both Unix timestamp and human datetime
-- Auto-detects which direction to convert
-- Shows result immediately
-- Click result to copy to clipboard
-- Current Unix timestamp always visible (for "what's now?" queries)
+def _on_input_changed(self, text: str):
+    if not text.strip():
+        # Empty input - switch to live mode
+        self._is_live_mode = True
+        self._live_timer.start()
+        self._show_live_time()
+    else:
+        # Has input - stop live updates, perform conversion
+        self._is_live_mode = False
+        self._live_timer.stop()
+        self._perform_conversion()  # Called on EVERY keystroke!
 
-**Nice-to-haves:**
-- Milliseconds toggle (some DBs use milliseconds, others seconds)
-- Multiple common formats for datetime output (ISO 8601, SQL-friendly format)
-- Maybe: quick buttons for "midnight today", "start of week", "30 days ago" - common SQL query boundaries
+Problem: _perform_conversion() is called on every keystroke. For rapid typing, this creates unnecessary work.
 
-**Don't need:**
-- Timezone conversion (SQL timestamps are usually UTC or you know the zone)
-- Multiple simultaneous conversions
-- History
-- Complex UI
+Fix: Add debouncing or only convert on Enter.
 
-## Distribution: Windows app stores
+2. Dead Code: _show_placeholder_values (Minor)
+File: popup_window.py lines 317-319
 
-**Yes, you can distribute this, with caveats:**
+def _show_placeholder_values(self):
+    """Show placeholder values in output rows (legacy, replaced by _show_live_time)."""
+    self._show_live_time()
 
-### Microsoft Store (Windows 10/11)
+Problem: Method is never called externally. It's a pass-through.
 
-**Pros:**
-- Official distribution channel
-- Automatic updates
-- User trust/discoverability
-- Can be free or paid
+Fix: Remove it.
 
-**Cons:**
-- Requires Microsoft Developer account ($19 one-time for individual)
-- App must be packaged as MSIX/AppX
-- Certification process (usually quick for simple utilities)
-- Some restrictions on what apps can do (but global hotkeys are fine)
+3. Missing __init__.py (Minor)
+File: src/__init__.py is mentioned in DEVLOG but may not exist.
 
-**Packaging requirements:**
-- Must target Windows 10 or later
-- MSIX packaging (not difficult but requires setup)
-- Signing certificate (included with dev account)
+Fix: Verify and add if missing.
 
-### Alternative distribution
+4. Hardcoded Timezone List in Two Places (Maintainability)
+Files:
 
-**GitHub Releases:**
-- Free
-- Direct .exe download
-- No certification needed
-- Users more comfortable with dev tools trust this
-- Can still get traction via Reddit (r/software, r/productivity)
+converter.py line 37-43: TIMEZONES dict
+popup_window.py line 188: ["UTC", "Pacific", "Eastern", "Mountain", "Central"]
+Problem: If you add a timezone, you need to update both files.
 
-**Chocolatey (Windows package manager):**
-- Free to submit community packages
-- Easy install for technical users: `choco install unix-time-converter`
-- Good for developer-focused tools
+Fix: Import timezone list from Converter class.
 
-**Your own site/itch.io:**
-- Complete control
-- No certification process
-- Can still charge if you want (unlikely for this, but possible)
+5. Flash Animation Leaves Hover State (UX Bug)
+File: popup_window.py lines 89-94
 
-## Tech stack recommendation for distribution
+def _flash_animation(self):
+    self.setStyleSheet("background-color: #4D4D4D;")
+    QTimer.singleShot(200, lambda: self.setStyleSheet("background-color: #3D3D3D;"))
 
-**C# + WPF → Microsoft Store:**
-- Native Windows, minimal dependencies
-- MSIX packaging is straightforward
-- Good documentation for Store submission
-- Single .exe deployment also works
+Problem: After flash, it sets to #3D3D3D (hover color), but if mouse has left, should be transparent.
 
-**Electron → GitHub Releases:**
-- You know the stack
-- Cross-platform (could do Mac/Linux later)
-- Larger download size (~100MB vs <5MB for C#)
-- Harder to package for Microsoft Store (possible but more friction)
+Fix: Check mouse state when resetting.
 
-**Python + Qt → Chocolatey + GitHub:**
-- Quick to build
-- PyInstaller creates single .exe
-- Harder to get into Microsoft Store
-- Good for developer-focused distribution
+6. QEvent Import Unused Warning (Minor)
+File: popup_window.py line 11
 
-## Recommendation
+QEvent is imported at top but could potentially trigger a linting warning about being unused if changeEvent is ever removed.
 
-**Build it as:**
-- Simple tray app with hotkey
-- Unix ↔ datetime conversion only
-- Click to copy results
-- Current timestamp always visible
+Status: Currently used correctly, no action needed.
 
-**Distribute via:**
-1. GitHub Releases (primary - your audience is developers)
-2. Chocolatey package (easy addition)
-3. Microsoft Store (if you want the experience of publishing there)
+🟡 OPPORTUNITIES TO SIMPLIFY
+1. Simplify _perform_conversion Output Setting
+Current code has 7 separate if statements for each format. Could use a loop:
+
+# Current (verbose)
+if result.iso_8601:
+    self._output_rows["iso_8601"].set_value(result.iso_8601, is_default=False)
+if result.sql_friendly:
+    self._output_rows["sql_friendly"].set_value(result.sql_friendly, is_default=False)
+# ... 5 more
+
+# Simplified
+format_keys = ["iso_8601", "sql_friendly", "human_readable", "with_timezone", "full_format"]
+for key in format_keys:
+    value = getattr(result, key, None)
+    if value:
+        self._output_rows[key].set_value(value, is_default=False)
+
+2. Combine _show_live_time Logic
+Similar pattern exists in _show_live_time. Could be unified with _perform_conversion.
+
+3. Extract Color Constants
+Hardcoded colors like #2D2D2D, #3D3D3D, #FF6666 appear multiple times.
+
+Suggestion: Create a Theme class or constants module.
+
+🔵 ALTERNATIVE APPROACHES TO CONSIDER
+Current	Alternative	Trade-off
+keyboard library for hotkey	pynput or Qt native	keyboard requires admin on some systems
+pytz for timezone	Python 3.9+ zoneinfo	pytz is well-tested, zoneinfo is stdlib
+QTimer for live updates	QThread	QTimer is simpler for this use case
+Frameless Dialog	Thin-border Window	Would fix focus issues but lose minimal look
+
+✅ RECOMMENDED FIXES (Priority Order)
+#	Issue	Impact	Effort
+1	Debounce input conversion	Performance	Medium
+2	Remove _show_placeholder_values	Cleanup	Trivial
+3	Fix flash animation state	UX bug	Easy
+4	Consolidate timezone list	Maintainability	Easy
+5	Extract color constants	Maintainability	Medium

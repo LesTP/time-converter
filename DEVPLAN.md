@@ -117,6 +117,7 @@ Available options:
 - Single-line text input, approximately 40 characters visible
 - Auto-focused when window appears
 - Press Enter to trigger conversion
+- Debounced automatic conversion fires 250ms after typing stops
 - Clear button (small X icon) to clear input
 
 **FR-2.5.2: Input Format Detection**
@@ -155,6 +156,7 @@ Available options:
 - Text color: Solid black (#000000)
 - Static values (no live updates)
 - All rows clickable/copyable
+- Long values wrap within the output row so messages stay within the window
 
 **FR-2.6.3: Output Formats - Unix to Human**
 ```

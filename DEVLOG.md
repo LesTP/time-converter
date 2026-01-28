@@ -735,6 +735,57 @@ def _on_output_clicked(self, value: str):
 
 ---
 
+## Phase 7 Enhancements: Debounce & Styling
+
+### Phase 7d: Input Debounce and Shared Constants
+**Date:** 2026-01-28
+**Objective:** Reduce redundant conversions and centralize shared resources
+
+**Changes:**
+- [x] Added QTimer-based debounce (250ms) to `_on_input_changed` in `popup_window.py`
+- [x] Ensured Enter key submission bypasses debounce for immediate feedback
+- [x] Introduced `_setup_debounce_timer` helper and state guards for timers
+- [x] Refactored timezone lists and color constants into new `constants.py`
+- [x] Adjusted converter to import shared timezone metadata
+
+**Tests Passed:**
+- ✓ Rapid typing triggers single conversion after pause
+- ✓ Enter submits conversion immediately even during debounce window
+- ✓ Timezone dropdown reflects converter selection after refactor
+- ✓ validate_changes
+
+**Issues Encountered:**
+- None
+
+**Lessons Learned:**
+- Centralizing UI constants simplifies future theming updates
+- Debouncing via `QTimer` keeps implementation idiomatic to Qt
+
+### Phase 7e: Output Layout Adjustments
+**Date:** 2026-01-28
+**Objective:** Improve readability of output rows and error messages
+
+**Changes:**
+- [x] Enabled word wrap and vertical alignment for output value labels
+- [x] Expanded label column width to keep titles (e.g., "Full:") visible
+- [x] Allowed row height to grow with wrapped content while maintaining styling
+- [x] Added hover state tracking so flash animation restores correct background
+
+**Tests Passed:**
+- ✓ Long error messages wrap within window bounds
+- ✓ Output labels no longer truncate at 500px width
+- ✓ Hover state restored correctly after flash animation
+- ✓ validate_changes
+
+**Issues Encountered:**
+- None
+
+**Lessons Learned:**
+- Tracking hover state avoids conflicts between animations and pointer events
+- Slightly wider label columns can prevent tooltip requirements later on
+
+---
+
 ## Phase 8: Packaging and Distribution
 
 ### Phase 8a: Configure PyInstaller

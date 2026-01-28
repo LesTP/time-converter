@@ -5,13 +5,22 @@ Main conversion window UI that appears on hotkey press or tray icon click.
 """
 
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QApplication,
-    QLineEdit, QComboBox, QFrame, QPushButton
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QApplication,
+    QLineEdit,
+    QComboBox,
+    QFrame,
+    QPushButton,
+    QSizePolicy,
 )
 from PySide6.QtCore import Qt, Signal, QTimer, QEvent
 from PySide6.QtGui import QFont
 
 from config import get_config
+from constants import ThemeColors, TIMEZONE_DISPLAY_NAMES, DEBOUNCE_INTERVAL_MS
 from converter import Converter
 
 
@@ -25,13 +34,14 @@ class OutputRow(QFrame):
         self._label_text = label
         self._value = ""
         self._is_default_state = True
+        self._is_hovered = False
         self._setup_ui()
 
     def _setup_ui(self):
         """Set up the row UI."""
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedHeight(35)
+        self.setMinimumHeight(35)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(10, 5, 10, 5)
@@ -39,17 +49,28 @@ class OutputRow(QFrame):
 
         # Label (fixed width) - dark theme
         self._label = QLabel(self._label_text)
-        self._label.setFixedWidth(120)
-        self._label.setStyleSheet("color: #AAAAAA; font-size: 11pt;")
+        self._label.setFixedWidth(140)
+        self._label.setStyleSheet(
+            f"color: {ThemeColors.LABEL_TEXT}; font-size: 11pt;"
+        )
         layout.addWidget(self._label)
 
         # Value (monospace font for timestamps) - dark theme
         self._value_label = QLabel("")
+        self._value_label.setWordWrap(True)
+        self._value_label.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred,
+        )
+        self._value_label.setAlignment(
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
+        )
         font = QFont("Consolas", 11)
         self._value_label.setFont(font)
-        self._value_label.setStyleSheet("color: #666666; font-size: 11pt;")
+        self._value_label.setStyleSheet(
+            f"color: {ThemeColors.OUTPUT_DEFAULT_TEXT}; font-size: 11pt;"
+        )
         layout.addWidget(self._value_label)
-        layout.addStretch()
 
     def set_value(self, value: str, is_default: bool = True):
         """Set the displayed value."""
@@ -58,12 +79,20 @@ class OutputRow(QFrame):
         self._value_label.setText(value)
 
         # Dark theme: muted for default/live state, bright for converted state
-        color = "#666666" if is_default else "#FFFFFF"
-        self._value_label.setStyleSheet(f"color: {color}; font-size: 11pt;")
+        color = (
+            ThemeColors.OUTPUT_DEFAULT_TEXT
+            if is_default
+            else ThemeColors.OUTPUT_CONVERTED_TEXT
+        )
+        self._value_label.setStyleSheet(
+            f"color: {color}; font-size: 11pt;"
+        )
 
     def set_error_style(self):
         """Apply error styling (red text) to the value label."""
-        self._value_label.setStyleSheet("color: #FF6666; font-size: 11pt;")
+        self._value_label.setStyleSheet(
+            f"color: {ThemeColors.ERROR_TEXT}; font-size: 11pt;"
+        )
 
     def get_value(self) -> str:
         """Get the current value."""
@@ -71,12 +100,18 @@ class OutputRow(QFrame):
 
     def enterEvent(self, event):
         """Handle mouse enter - show hover effect."""
-        self.setStyleSheet("background-color: #3D3D3D;")
+        self._is_hovered = True
+        self.setStyleSheet(
+            f"background-color: {ThemeColors.HOVER_BACKGROUND};"
+        )
         super().enterEvent(event)
 
     def leaveEvent(self, event):
         """Handle mouse leave - remove hover effect."""
-        self.setStyleSheet("background-color: transparent;")
+        self._is_hovered = False
+        self.setStyleSheet(
+            f"background-color: {ThemeColors.TRANSPARENT};"
+        )
         super().leaveEvent(event)
 
     def mousePressEvent(self, event):
@@ -89,9 +124,19 @@ class OutputRow(QFrame):
     def _flash_animation(self):
         """Show brief flash animation on click (200ms)."""
         # Flash to lighter color
-        self.setStyleSheet("background-color: #4D4D4D;")
-        # Reset after 200ms
-        QTimer.singleShot(200, lambda: self.setStyleSheet("background-color: #3D3D3D;"))
+        self.setStyleSheet(
+            f"background-color: {ThemeColors.FLASH_BACKGROUND};"
+        )
+
+        def _reset_background():
+            background = (
+                ThemeColors.HOVER_BACKGROUND
+                if self._is_hovered
+                else ThemeColors.TRANSPARENT
+            )
+            self.setStyleSheet(f"background-color: {background};")
+
+        QTimer.singleShot(200, _reset_background)
 
 
 class PopupWindow(QWidget):
@@ -113,11 +158,13 @@ class PopupWindow(QWidget):
         self._config = get_config()
         self._output_rows = {}
         self._converter = Converter(timezone=self._config.timezone)
-        self._live_timer = None  # Timer for live current time updates
+        self._live_timer: QTimer | None = None
+        self._debounce_timer: QTimer | None = None
         self._is_live_mode = True  # True when showing live current time
         self._setup_window()
         self._setup_ui()
         self._setup_live_timer()
+        self._setup_debounce_timer()
 
     def _setup_window(self):
         """Configure window properties."""
@@ -126,15 +173,17 @@ class PopupWindow(QWidget):
 
         # Use Dialog for proper focus handling, frameless for clean look
         self.setWindowFlags(
-            Qt.WindowType.Dialog |
-            Qt.WindowType.FramelessWindowHint |
-            Qt.WindowType.WindowStaysOnTopHint
+            Qt.WindowType.Dialog
+            | Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.WindowStaysOnTopHint
         )
         # Ensure window can receive focus for keyboard events
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
         # Dark theme background
-        self.setStyleSheet("background-color: #2D2D2D;")
+        self.setStyleSheet(
+            f"background-color: {ThemeColors.BACKGROUND};"
+        )
 
     def _setup_ui(self):
         """Set up the user interface."""
@@ -153,7 +202,9 @@ class PopupWindow(QWidget):
         # === Separator ===
         separator = QFrame()
         separator.setFrameShape(QFrame.Shape.HLine)
-        separator.setStyleSheet("color: #444444;")
+        separator.setStyleSheet(
+            f"color: {ThemeColors.SEPARATOR};"
+        )
         main_layout.addWidget(separator)
 
         # === Output Section ===
@@ -166,57 +217,68 @@ class PopupWindow(QWidget):
         """Create the header with title and timezone selector."""
         header = QFrame()
         header.setFixedHeight(40)
-        header.setStyleSheet("background-color: #1E1E1E; border-bottom: 1px solid #444444;")
+        header.setStyleSheet(
+            f"background-color: {ThemeColors.HEADER_BACKGROUND};"
+            f" border-bottom: 1px solid {ThemeColors.SEPARATOR_BORDER};"
+        )
 
         layout = QHBoxLayout(header)
         layout.setContentsMargins(15, 5, 15, 5)
 
         # Title
         title = QLabel("Timestamp Converter")
-        title.setStyleSheet("font-size: 12pt; font-weight: bold; color: #FFFFFF;")
+        title.setStyleSheet(
+            f"font-size: 12pt; font-weight: bold; color: {ThemeColors.TITLE_TEXT};"
+        )
         layout.addWidget(title)
 
         layout.addStretch()
 
         # Timezone label
         tz_label = QLabel("Timezone:")
-        tz_label.setStyleSheet("font-size: 10pt; color: #AAAAAA;")
+        tz_label.setStyleSheet(
+            f"font-size: 10pt; color: {ThemeColors.LABEL_TEXT};"
+        )
         layout.addWidget(tz_label)
 
         # Timezone selector - dark theme
         self._timezone_combo = QComboBox()
-        self._timezone_combo.addItems(["UTC", "Pacific", "Eastern", "Mountain", "Central"])
+        self._timezone_combo.addItems(TIMEZONE_DISPLAY_NAMES)
         self._timezone_combo.setCurrentText(self._config.timezone)
-        self._timezone_combo.setFixedWidth(100)
-        self._timezone_combo.setStyleSheet("""
-            QComboBox {
-                background-color: #3D3D3D;
-                color: #FFFFFF;
-                border: 1px solid #555555;
+        self._timezone_combo.setFixedWidth(120)
+        self._timezone_combo.setStyleSheet(
+            f"""
+            QComboBox {{
+                background-color: {ThemeColors.INPUT_BACKGROUND};
+                color: {ThemeColors.INPUT_TEXT};
+                border: 1px solid {ThemeColors.BORDER};
                 border-radius: 4px;
                 padding: 4px 8px;
-            }
-            QComboBox:hover {
-                border-color: #0078D4;
-            }
-            QComboBox::drop-down {
+            }}
+            QComboBox:hover {{
+                border-color: {ThemeColors.ACCENT};
+            }}
+            QComboBox::drop-down {{
                 border: none;
-            }
-            QComboBox::down-arrow {
+            }}
+            QComboBox::down-arrow {{
                 image: none;
                 border-left: 5px solid transparent;
                 border-right: 5px solid transparent;
-                border-top: 6px solid #AAAAAA;
+                border-top: 6px solid {ThemeColors.DROPDOWN_ARROW};
                 margin-right: 8px;
-            }
-            QComboBox QAbstractItemView {
-                background-color: #3D3D3D;
-                color: #FFFFFF;
-                selection-background-color: #0078D4;
-                border: 1px solid #555555;
-            }
-        """)
-        self._timezone_combo.currentTextChanged.connect(self._on_timezone_changed)
+            }}
+            QComboBox QAbstractItemView {{
+                background-color: {ThemeColors.INPUT_BACKGROUND};
+                color: {ThemeColors.INPUT_TEXT};
+                selection-background-color: {ThemeColors.COMBO_SELECTION_BACKGROUND};
+                border: 1px solid {ThemeColors.BORDER};
+            }}
+            """
+        )
+        self._timezone_combo.currentTextChanged.connect(
+            self._on_timezone_changed
+        )
         layout.addWidget(self._timezone_combo)
 
         return header
@@ -232,23 +294,27 @@ class PopupWindow(QWidget):
 
         # Input field - dark theme
         self._input_field = QLineEdit()
-        self._input_field.setPlaceholderText("Enter Unix timestamp or datetime...")
-        self._input_field.setStyleSheet("""
-            QLineEdit {
+        self._input_field.setPlaceholderText(
+            "Enter Unix timestamp or datetime..."
+        )
+        self._input_field.setStyleSheet(
+            f"""
+            QLineEdit {{
                 font-size: 12pt;
                 padding: 8px;
-                border: 1px solid #555555;
+                border: 1px solid {ThemeColors.BORDER};
                 border-radius: 4px;
-                background-color: #3D3D3D;
-                color: #FFFFFF;
-            }
-            QLineEdit::placeholder {
-                color: #888888;
-            }
-            QLineEdit:focus {
-                border-color: #0078D4;
-            }
-        """)
+                background-color: {ThemeColors.INPUT_BACKGROUND};
+                color: {ThemeColors.INPUT_TEXT};
+            }}
+            QLineEdit::placeholder {{
+                color: {ThemeColors.PLACEHOLDER_TEXT};
+            }}
+            QLineEdit:focus {{
+                border-color: {ThemeColors.ACCENT};
+            }}
+            """
+        )
         self._input_field.returnPressed.connect(self._on_input_submitted)
         self._input_field.textChanged.connect(self._on_input_changed)
         layout.addWidget(self._input_field)
@@ -256,17 +322,19 @@ class PopupWindow(QWidget):
         # Clear button - dark theme
         self._clear_button = QPushButton("✕")
         self._clear_button.setFixedSize(30, 30)
-        self._clear_button.setStyleSheet("""
-            QPushButton {
+        self._clear_button.setStyleSheet(
+            f"""
+            QPushButton {{
                 font-size: 14pt;
-                color: #AAAAAA;
+                color: {ThemeColors.CLEAR_BUTTON_NORMAL};
                 border: none;
-                background-color: transparent;
-            }
-            QPushButton:hover {
-                color: #FF6666;
-            }
-        """)
+                background-color: {ThemeColors.TRANSPARENT};
+            }}
+            QPushButton:hover {{
+                color: {ThemeColors.CLEAR_BUTTON_HOVER};
+            }}
+            """
+        )
         self._clear_button.clicked.connect(self._on_clear)
         layout.addWidget(self._clear_button)
 
@@ -297,6 +365,13 @@ class PopupWindow(QWidget):
         self._live_timer.timeout.connect(self._on_live_timer)
         self._live_timer.setInterval(1000)  # Update every second
 
+    def _setup_debounce_timer(self):
+        """Set up debounce timer for input conversion."""
+        self._debounce_timer = QTimer(self)
+        self._debounce_timer.setSingleShot(True)
+        self._debounce_timer.setInterval(DEBOUNCE_INTERVAL_MS)
+        self._debounce_timer.timeout.connect(self._perform_conversion)
+
     def _on_live_timer(self):
         """Update live current time display."""
         if self._is_live_mode and self.isVisible():
@@ -306,17 +381,17 @@ class PopupWindow(QWidget):
         """Show current time in all output rows (grey/muted)."""
         result = self._converter.get_current_time_formats()
         if result.success:
-            self._output_rows["iso_8601"].set_value(result.iso_8601, is_default=True)
-            self._output_rows["sql_friendly"].set_value(result.sql_friendly, is_default=True)
-            self._output_rows["human_readable"].set_value(result.human_readable, is_default=True)
-            self._output_rows["with_timezone"].set_value(result.with_timezone, is_default=True)
-            self._output_rows["full_format"].set_value(result.full_format, is_default=True)
-            self._output_rows["unix_seconds"].set_value(str(result.unix_seconds), is_default=True)
-            self._output_rows["unix_milliseconds"].set_value(str(result.unix_milliseconds), is_default=True)
-
-    def _show_placeholder_values(self):
-        """Show placeholder values in output rows (legacy, replaced by _show_live_time)."""
-        self._show_live_time()
+            value_map = {
+                "iso_8601": result.iso_8601,
+                "sql_friendly": result.sql_friendly,
+                "human_readable": result.human_readable,
+                "with_timezone": result.with_timezone,
+                "full_format": result.full_format,
+                "unix_seconds": str(result.unix_seconds),
+                "unix_milliseconds": str(result.unix_milliseconds),
+            }
+            for key, value in value_map.items():
+                self._output_rows[key].set_value(value, is_default=True)
 
     def _on_timezone_changed(self, timezone: str):
         """Handle timezone selection change."""
@@ -328,24 +403,37 @@ class PopupWindow(QWidget):
             self._show_live_time()
         else:
             # Re-convert with new timezone
+            if self._debounce_timer and self._debounce_timer.isActive():
+                self._debounce_timer.stop()
             self._perform_conversion()
 
     def _on_input_submitted(self):
         """Handle Enter key press in input field."""
+        if self._debounce_timer and self._debounce_timer.isActive():
+            self._debounce_timer.stop()
+        self._is_live_mode = False
+        if self._live_timer and self._live_timer.isActive():
+            self._live_timer.stop()
         self._perform_conversion()
 
     def _on_input_changed(self, text: str):
         """Handle input text changes."""
-        if not text.strip():
+        stripped = text.strip()
+        if not stripped:
             # Empty input - switch to live mode
             self._is_live_mode = True
-            self._live_timer.start()
+            if self._debounce_timer and self._debounce_timer.isActive():
+                self._debounce_timer.stop()
+            if self._live_timer and not self._live_timer.isActive():
+                self._live_timer.start()
             self._show_live_time()
         else:
-            # Has input - stop live updates, perform conversion
+            # Has input - stop live updates, schedule conversion
             self._is_live_mode = False
-            self._live_timer.stop()
-            self._perform_conversion()
+            if self._live_timer and self._live_timer.isActive():
+                self._live_timer.stop()
+            if self._debounce_timer:
+                self._debounce_timer.start()
 
     def _perform_conversion(self):
         """Perform conversion and update output display."""
@@ -357,33 +445,54 @@ class PopupWindow(QWidget):
         result = self._converter.convert(input_text)
 
         if result.success:
-            # Show converted values in bright color (is_default=False)
-            if result.iso_8601:
-                self._output_rows["iso_8601"].set_value(result.iso_8601, is_default=False)
-            if result.sql_friendly:
-                self._output_rows["sql_friendly"].set_value(result.sql_friendly, is_default=False)
-            if result.human_readable:
-                self._output_rows["human_readable"].set_value(result.human_readable, is_default=False)
-            if result.with_timezone:
-                self._output_rows["with_timezone"].set_value(result.with_timezone, is_default=False)
-            if result.full_format:
-                self._output_rows["full_format"].set_value(result.full_format, is_default=False)
-            if result.unix_seconds is not None:
-                self._output_rows["unix_seconds"].set_value(str(result.unix_seconds), is_default=False)
-            if result.unix_milliseconds is not None:
-                self._output_rows["unix_milliseconds"].set_value(str(result.unix_milliseconds), is_default=False)
+            value_map = {
+                "iso_8601": result.iso_8601,
+                "sql_friendly": result.sql_friendly,
+                "human_readable": result.human_readable,
+                "with_timezone": result.with_timezone,
+                "full_format": result.full_format,
+                "unix_seconds": (
+                    str(result.unix_seconds)
+                    if result.unix_seconds is not None
+                    else ""
+                ),
+                "unix_milliseconds": (
+                    str(result.unix_milliseconds)
+                    if result.unix_milliseconds is not None
+                    else ""
+                ),
+            }
+            for key, value in value_map.items():
+                self._output_rows[key].set_value(value, is_default=False)
         else:
             # Show error - display error message in first row, clear others
-            self._output_rows["iso_8601"].set_value(result.error_message or "Error", is_default=False)
+            message = (
+                result.error_message
+                or "Could not parse input."
+            )
+            self._output_rows["iso_8601"].set_value(
+                message,
+                is_default=False,
+            )
             self._output_rows["iso_8601"].set_error_style()
-            for key in ["sql_friendly", "human_readable", "with_timezone", "full_format", "unix_seconds", "unix_milliseconds"]:
+            for key in [
+                "sql_friendly",
+                "human_readable",
+                "with_timezone",
+                "full_format",
+                "unix_seconds",
+                "unix_milliseconds",
+            ]:
                 self._output_rows[key].set_value("", is_default=True)
 
     def _on_clear(self):
         """Clear the input field and return to live mode."""
+        if self._debounce_timer and self._debounce_timer.isActive():
+            self._debounce_timer.stop()
         self._input_field.clear()
         self._is_live_mode = True
-        self._live_timer.start()
+        if self._live_timer and not self._live_timer.isActive():
+            self._live_timer.start()
         self._show_live_time()
         self._input_field.setFocus()
 
@@ -406,7 +515,8 @@ class PopupWindow(QWidget):
         # Start live timer if in live mode
         if self._is_live_mode:
             self._show_live_time()
-            self._live_timer.start()
+            if self._live_timer and not self._live_timer.isActive():
+                self._live_timer.start()
 
         self.show()
         self.raise_()
@@ -418,7 +528,8 @@ class PopupWindow(QWidget):
 
     def hideEvent(self, event):
         """Handle hide event - stop live timer."""
-        self._live_timer.stop()
+        if self._live_timer and self._live_timer.isActive():
+            self._live_timer.stop()
         super().hideEvent(event)
 
     def keyPressEvent(self, event):

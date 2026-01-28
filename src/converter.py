@@ -9,6 +9,8 @@ from typing import Optional, Tuple
 import re
 import pytz
 
+from constants import TIMEZONE_MAPPING, TIMEZONE_ABBREVIATIONS, DEFAULT_TIMEZONE
+
 
 class ConversionResult:
     """Container for conversion results."""
@@ -33,23 +35,11 @@ class ConversionResult:
 class Converter:
     """Handles timestamp conversion logic."""
 
-    # Supported timezone mappings
-    TIMEZONES = {
-        "UTC": "UTC",
-        "Pacific": "US/Pacific",
-        "Eastern": "US/Eastern",
-        "Mountain": "US/Mountain",
-        "Central": "US/Central",
-    }
+    # Supported timezone mappings (imported from constants)
+    TIMEZONES = TIMEZONE_MAPPING
 
-    # Timezone abbreviation mappings for display
-    TZ_ABBREVS = {
-        "US/Pacific": ("PST", "PDT"),
-        "US/Eastern": ("EST", "EDT"),
-        "US/Mountain": ("MST", "MDT"),
-        "US/Central": ("CST", "CDT"),
-        "UTC": ("UTC", "UTC"),
-    }
+    # Timezone abbreviation mappings for display (imported from constants)
+    TZ_ABBREVS = TIMEZONE_ABBREVIATIONS
 
     # Valid timestamp range (1970 to 2100)
     MIN_TIMESTAMP = 0  # 1970-01-01 00:00:00 UTC
@@ -72,7 +62,7 @@ class Converter:
         (r'^(\d{4})-(\d{2})-(\d{2})$', 'date_only'),
     ]
 
-    def __init__(self, timezone: str = "UTC"):
+    def __init__(self, timezone: str = DEFAULT_TIMEZONE):
         self._timezone_name = timezone
         self._timezone = self._get_timezone(timezone)
 
