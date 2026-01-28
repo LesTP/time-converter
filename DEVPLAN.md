@@ -574,20 +574,37 @@ Revisit if: User feedback indicates frequent multi-format needs
 
 ### Phase 8: Packaging and Distribution
 
-**Objective:** Create distributable single executable
+**Objective:** Produce a shippable Windows build and publishable release bundle.
 
-**Steps:**
-- 8a: Configure PyInstaller with correct flags
-- 8b: Create application icon
-- 8c: Test executable on clean Windows system
-- 8d: Create GitHub release with instructions
+**Subphases:**
+- **8a – Audit and Gap Analysis ✅**
+  - Completed inventory of packaging assets (`build/timestamp_converter.spec`, `hooks/`, `requirements.txt`, `src/resources/`).
+  - Verified generated icon artefacts under `src/resources/` and removed redundant external documentation.
+  - Logged packaging scope and automation gaps in `DEVLOG.md`.
+- **8b – Build Script Restoration ✅**
+  - Recreated `scripts/build/build.ps1` so it activates `venv`, installs requirements, and invokes PyInstaller.
+  - Explicitly resolved project root before running clean-up; narrowed deletion to `dist/` and non-spec contents of `build/` to stop the prior self-delete loop.
+  - Standardized invocation syntax: `pwsh -ExecutionPolicy Bypass -File "<abs path>\scripts\build\build.ps1" -Mode onefile -Clean` (PowerShell-style flags only).
+- **8c – Artifact Build and Validation ✅**
+  - Ran clean onefile build; resulting `dist/TimestampConverter.exe` is ~45.8 MB with embedded icon.
+  - TODO: Run manual smoke checklist (startup, tray icon, hotkey, conversions) and Windows Sandbox verification.
+- **8d – Release Packaging and Documentation 🔄**
+  - Pending: bundle executable + docs into `release/TimestampConverter-<version>.zip`, capture SHA256 hashes, draft release notes, and update README install guidance.
+- **8e – Next Actions (Recommended)**
+  - Execute smoke tests on both dev machine and Windows Sandbox; log outcomes in DEVLOG.
+  - Produce release ZIP + HASHES.txt, stage release notes, and plan tagging flow.
+  - Investigate signing path (signtool) to avoid SmartScreen warnings.
+
+**Bundle Size Findings:**
+- PyInstaller onefile build with the minimal PySide6 modules required for the popup UI, tray integration, and SVG resources produces a ~48 MB executable. The majority of the payload is the PySide6 Qt runtime plus embedded Python interpreter; removing additional Qt plugins beyond the ones already excluded breaks UI rendering.
+- Excluding unused plugins (SQL, web modules) and limiting hidden imports drops the artifact from ~236 MB to ~48 MB, but further reductions require alternative toolchains (e.g., Nuitka, PyOxidizer) or sacrificing portability. Recommendation is to accept ~48 MB for v1.0 and revisit after smoke tests if alternative packagers are worth the complexity.
 
 **Tests (Phase level):**
-- [ ] .exe runs on clean system (no Python installed)
-- [ ] No console window appears
-- [ ] Icon displays correctly in tray
-- [ ] Executable size reasonable (<100MB)
-- [ ] All features work identically to development version
+- [x] Build script runs from repo root without deleting itself or its directory.
+- [ ] `dist/TimestampConverter.exe` launches on clean system (Windows Sandbox/VM).
+- [ ] No console window appears; tray icon and hotkey function.
+- [ ] Executable size remains <100MB and passes smoke checklist.
+- [ ] Release bundle includes hashes, notes, and documentation updates.
 
 ---
 

@@ -788,9 +788,73 @@ def _on_output_clicked(self, value: str):
 
 ## Phase 8: Packaging and Distribution
 
-### Phase 8a: Configure PyInstaller
-**Date:** [Not started]
-**Objective:** Set up build with correct flags
+### Phase 8a: Audit and Gap Analysis
+**Date:** 2026-01-28
+**Objective:** Inventory packaging assets and capture blockers before rebuilding automation
+
+**Changes:**
+- Reviewed existing PyInstaller spec, hooks directory, requirements, and resource icons
+- Updated DEVPLAN Phase 8 to spell out subphases (8a–8d) and highlight build script guardrails
+- Removed redundant standalone packaging docs; consolidated plan information into DEVPLAN
+
+**Tests Passed:**
+- ✓ Manual inspection confirms icons generated in `src/resources/`
+
+**Issues Encountered:**
+- Legacy helper plans under `.llms/plans/` cannot be deleted via tooling (permission limitation); noted for manual cleanup outside session
+
+**Lessons Learned:**
+- Keep all active planning in DEVPLAN/DEVLOG only to avoid diverging instructions
+- Document command syntax explicitly to prevent PowerShell from mis-parsing Unix-style flags
+
+---
+
+### Phase 8b: Build Script Restoration
+**Date:** 2026-01-28
+**Objective:** Recreate build automation without triggering self-deletion loop
+
+**Changes:**
+- Rewrote `scripts/build/build.ps1` to resolve project root via the script path and use absolute operations
+- Updated clean routine to delete only `dist/` and non-spec contents of `build/`, preventing the previous self-delete bug
+- Standardized PowerShell invocation flags (`-Clean -Mode onefile`) and dropped Unix `--flag` syntax that ValidateSet rejected
+- Added option to toggle between spec-driven build and direct CLI invocation
+
+**Tests Passed:**
+- ✓ `pwsh -ExecutionPolicy Bypass -File "<abs path>\scripts\build\build.ps1" -Clean -Mode onefile` executes without removing the script directory
+
+**Issues Encountered:**
+- Early runs failed when spec used relative paths; fixed by computing project root once per execution
+- First build produced 236 MB EXE because `collect_submodules('PySide6')` pulled the entire Qt stack; trimmed hidden imports to core modules and rebuilt
+
+**Lessons Learned:**
+- Always derive cleanup targets from explicit absolute paths to avoid accidental recursive deletes
+- Avoid overly broad hidden-import collection; include only modules actually used to keep bundle size reasonable (~46 MB)
+
+---
+
+### Phase 8c: Artifact Build and Validation
+**Date:** 2026-01-28
+**Objective:** Generate distributable EXE and confirm basic integrity
+
+**Changes:**
+- Ran clean onefile build via restored script; PyInstaller outputs in `dist/TimestampConverter.exe`
+- Reduced bundle size from ~236 MB to ~46 MB by limiting hidden imports
+
+**Tests Passed:**
+- ✓ EXE generated successfully with embedded icon
+- ✓ File size 47.8 MB (`Get-Item dist/TimestampConverter.exe | Format-List Length`)
+
+**Issues Encountered:**
+- None beyond PySide6 dependency warnings for unused SQL drivers (accepted for now)
+
+**Lessons Learned:**
+- PyInstaller warnings about optional DB drivers can be ignored unless functionality requires them; consider excluding plugins later for further size reduction
+
+---
+
+### Phase 8d: Release Packaging and Documentation
+**Date:** [Pending]
+**Objective:** Zip artifacts, produce hashes, and update release notes
 
 **Changes:**
 - (To be documented during implementation)
@@ -806,8 +870,17 @@ def _on_output_clicked(self, value: str):
 
 ---
 
-### Phase 8b: Create Application Icon
-**Date:** [Not started]
+### Phase 8e: Next Actions
+**Date:** 2026-01-28
+**Objective:** Capture follow-up steps before shipping
+
+**Recommendations:**
+1. Complete smoke testing of `dist/TimestampConverter.exe` on dev machine and Windows Sandbox; document results
+2. Assemble release ZIP with README, LICENSE, executable, plus `release/HASHES.txt` and drafted notes
+3. Consider pruning unused PySide6 plugins (e.g., SQL drivers) via PyInstaller excludes to lower size further
+4. Investigate code-signing process to mitigate SmartScreen prompts prior to public distribution
+
+---
 **Objective:** Design and add .ico file
 
 **Changes:**
