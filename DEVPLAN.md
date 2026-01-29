@@ -588,12 +588,13 @@ Revisit if: User feedback indicates frequent multi-format needs
 - **8c – Artifact Build and Validation ✅**
   - Ran clean onefile build; resulting `dist/TimestampConverter.exe` is ~45.8 MB with embedded icon.
   - TODO: Run manual smoke checklist (startup, tray icon, hotkey, conversions) and Windows Sandbox verification.
-- **8d – Release Packaging and Documentation 🔄**
-  - Pending: bundle executable + docs into `release/TimestampConverter-<version>.zip`, capture SHA256 hashes, draft release notes, and update README install guidance.
+- **8d – Release Packaging and Documentation ✅**
+  - Created `release/TimestampConverter-v1.0.0.zip` containing the executable and README.
+  - Generated SHA256 hash in `release/HASHES.txt` and drafted `release/NOTES.md` for publication.
+  - Next update: incorporate smoke-test results into notes before tagging.
 - **8e – Next Actions (Recommended)**
-  - Execute smoke tests on both dev machine and Windows Sandbox; log outcomes in DEVLOG.
-  - Produce release ZIP + HASHES.txt, stage release notes, and plan tagging flow.
-  - Investigate signing path (signtool) to avoid SmartScreen warnings.
+  - Execute smoke tests on both dev machine and Windows Sandbox; log outcomes in DEVLOG and release notes.
+  - Plan tagging/signing flow (signtool, SmartScreen) and evaluate future size optimizations if needed.
 
 **Bundle Size Findings:**
 - PyInstaller onefile build with the minimal PySide6 modules required for the popup UI, tray integration, and SVG resources produces a ~48 MB executable. The majority of the payload is the PySide6 Qt runtime plus embedded Python interpreter; removing additional Qt plugins beyond the ones already excluded breaks UI rendering.
