@@ -1,5 +1,7 @@
 # Unix Timestamp Converter
 
+![App Screenshot](screenshot.jpg)
+
 ## Cold Start Summary
 
 **What this is:**
@@ -27,18 +29,10 @@ Lightweight Windows system tray utility for bidirectional conversion between Uni
 
 ---
 
-## Current Status
-
-**Phase:** 7 Complete - Click-to-Copy and Auto-Close
-**Focus:** Ready for Phase 8 - Packaging and Distribution
-**Blocked/Broken:** None
-
----
-
 ## Quick Start
 
 ### Installation
-1. Download `TimestampConverter.exe` from GitHub releases
+1. Download ![release zip](release/TimestampConverter-v1.0.0.zip) from GitHub
 2. Run the executable (tray icon appears)
 3. Press Ctrl+Shift+; or click tray icon to open converter
 
